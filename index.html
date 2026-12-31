@@ -61,7 +61,7 @@ main{display:flow-root;background:var(--bg);min-height:70vh;padding-bottom:130px
   <button data-tab="order" id="tOrder">點餐</button><button data-tab="mine" id="tMine">我的餐點</button><button data-tab="host" id="tHost">主辦人</button>
 </div></nav>
 <main class="wrap">
-<div id="who" class="row" hidden style="padding-top:10px"><span class="grow"><b id="whoName"></b> <span class="soft" id="whoId"></span></span><button data-a="logout">登出</button></div>
+<div id="who" class="row" hidden style="padding-top:10px"><span class="grow"><b id="whoName"></b> <span class="soft" id="whoId"></span></span><button data-a="swap" id="swap" class="go" hidden></button><button data-a="logout">登出</button></div>
 <p id="wait" style="margin-top:24px">讀取中…</p>
 <section id="login" hidden style="max-width:420px">
   <h2>用員工編號登入</h2>
@@ -152,6 +152,9 @@ const blank=()=>({id:'',name:'',item:'',done:'',adds:{},note:''});
 let S={config:{title:'藥師節聚餐',date:'',deadline:'',tables:[],prices:{},off:[]},orders:[],hasPin:true},loaded=false;
 let D=blank(),tab='order',sub='serve',mode='dish',table='',open='',pin='',emp='',pending=0,seq=0,find='';
 const ADMIN='Y9999',isAdmin=()=>!!(S.me&&S.me.admin),own=()=>S.me&&!isAdmin()?S.orders.find(o=>o.emp===S.me.emp):null;
+/* 可以用自己員編切換成主辦人的人（存雜湊值，不放員編）；切換時仍要輸入主辦人代碼 */
+const HOSTS=[4089501625,708649651],hash=s=>{let x=0x811c9dc5;for(const c of s)x=Math.imul(x^c.charCodeAt(0),0x01000193)>>>0;return x},canHost=()=>!!S.me&&HOSTS.includes(hash(S.me.emp));
+let back='',hostPin='';
 const normEmp=s=>{s=s.normalize('NFKC').replace(/\s/g,'').toUpperCase();return /^\d+$/.test(s)?'Y'+s:s};
 const store=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 const M=id=>MENU.find(m=>m.id===id)||{id,n:'（已不在菜單）',oz:'',p:0};
@@ -236,7 +239,7 @@ function host(){
 const copy=o=>({id:o.id,name:o.name,item:o.item,done:o.done,adds:{...o.adds},note:o.note});
 function paint(all){const me=S.me,a=isAdmin();$('wait').hidden=loaded;$('login').hidden=!loaded||!!me;$('nav').hidden=$('who').hidden=!me;
  if(!me){for(const t of['order','mine','host'])$(t).hidden=true;$('bar').hidden=true;return}
- $('whoName').textContent=me.name;$('whoId').textContent=me.emp;$('tHost').hidden=!a;$('tOrder').textContent=a?'填來賓':own()?'修改餐點':'點餐';$('tMine').textContent=a?'所有餐點':'我的餐點';if(!a&&tab==='host')tab='mine';
+ $('whoName').textContent=me.name;$('whoId').textContent=me.emp;$('swap').hidden=!(a?back:canHost());$('swap').textContent=a?'回到我的餐點':'切換成主辦人';$('tHost').hidden=!a;$('tOrder').textContent=a?'填來賓':own()?'修改餐點':'點餐';$('tMine').textContent=a?'所有餐點':'我的餐點';if(!a&&tab==='host')tab='mine';
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.tab===tab);for(const t of['order','mine','host'])$(t).hidden=t!==tab;
  if(tab==='order'){all?form():bar()}else if(tab==='mine')mine();else host();$('bar').hidden=tab!=='order'}
 const go=t=>{tab=t;paint(true);scrollTo(0,0)};
@@ -295,7 +298,10 @@ const acts={music,send,saveCfg,stopEdit(){D=blank();keep();isAdmin()?form():go('
   if(!ok){emp=pin='';return}
   if(!S.me){emp='';$('nameBox').hidden=false;$('reg').focus();return}
   if(!adm)store('steakEmp',id);$('pin').value=$('reg').value='';$('nameBox').hidden=true;enter()},
- logout(){emp=pin='';store('steakEmp','');D=blank();keep();S={...S,me:null,orders:[],members:[]};open=find='';$('q').value=$('emp').value='';seq++;loginFields();paint()},
+ async swap(){const own=emp;if(isAdmin()){emp=back;pin='';seq++;if(await call('state')&&S.me){back='';D=blank();keep();open='';enter()}else{emp=own;pin=hostPin}return}
+  let p=hostPin;if(!p){const r=await ask(`<h3>${S.hasPin?'輸入主辦人代碼':'設定主辦人代碼'}</h3><p class="soft">${S.hasPin?'和 Y9999 用同一組代碼。':'第一次使用：請自訂 4 個字以上的代碼，再告訴另一位管理員。不要用平常的密碼。'}</p><input id="swapPin" autocomplete="off" aria-label="主辦人代碼" style="-webkit-text-security:disc">`,[['y','進入',1],['','取消']]);if(r!=='y')return;p=$('swapPin').value.trim();if(p.length<4){toast('代碼至少 4 個字');return}}
+  emp=ADMIN;pin=p;if(await call('login')&&isAdmin()){hostPin=p;back=own;D=blank();keep();open='';enter()}else{emp=own;pin='';hostPin=''}},
+ logout(){emp=pin=back=hostPin='';store('steakEmp','');D=blank();keep();S={...S,me:null,orders:[],members:[]};open=find='';$('q').value=$('emp').value='';seq++;loginFields();paint()},
  async copy(){const t=$('out');try{await navigator.clipboard.writeText(t.value);toast('已複製')}catch(e){t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}toast(ok?'已複製':'請長按文字複製')}}};
 const loginFields=()=>{const adm=normEmp($('emp').value)===ADMIN;$('pinBox').hidden=!adm;$('nameBox').hidden=true;$('pinHelp').textContent=S.hasPin?'':'第一次使用：請自訂 4 個字以上的代碼，並告訴一起送餐的人。不要用平常的密碼。'};
 const enter=()=>go(isAdmin()?'host':own()?'mine':'order');
