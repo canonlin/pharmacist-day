@@ -79,7 +79,12 @@ main{display:flow-root;background:var(--bg);min-height:70vh;padding-bottom:130px
 .item[aria-pressed=true] .soft{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:48px;font-weight:700}.chips button[aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}
 #rule{background:var(--tint);border-radius:12px;padding:12px 16px;margin-top:16px}#rule ul{margin:0;padding-left:20px}#rule p{margin:8px 0 0}
-#opts{scroll-margin-top:36px}#nobeef{scroll-margin-top:52px;padding-top:12px}.two{display:grid;grid-template-columns:1fr 1fr}.two span{font-weight:700;margin-left:4px}
+#opts{scroll-margin-top:36px}#nobeef{scroll-margin-top:52px}
+/* 主餐分類色塊：紅＝牛、綠＝沒有牛肉，顏色、文字、動物圖三種線索 */
+.ani{width:44px;height:44px;flex:none;display:block}.band{display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 16px;color:#fff;font-size:23px;font-weight:900;min-height:76px;margin:24px 0 6px}.band small{display:block;font-size:15px;font-weight:500;line-height:1.4}.band.beef{background:var(--field)}.band.beef .ani{width:56px;height:56px}.band.free{background:#1d6b55;justify-content:space-between;margin-top:36px;flex-wrap:wrap}
+.zoo{display:inline-flex;gap:6px;align-items:center}.band .zoo .ani{width:36px;height:36px}
+.jump{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;min-height:52px;margin-top:10px;background:#1d6b55;border-color:#1d6b55;color:#fff;font-weight:700;text-align:left}.jump .ani{width:28px;height:28px}#rule br{display:none}
+.item.pic2{grid-template-columns:44px 1fr auto;align-items:center;column-gap:12px}.item.pic2 .ani{grid-row:1/3;background:#dff0ea;border-radius:12px;padding:4px}.item.pic2>.soft{grid-column:2/4}.two{display:grid;grid-template-columns:1fr 1fr}.two span{font-weight:700;margin-left:4px}
 .add{display:flex;align-items:center;gap:8px;border-bottom:1.5px solid var(--line);padding:6px 0}.add button{width:46px;padding:0;font-size:20px}.add output{width:24px;text-align:center;font-weight:700}
 #bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);z-index:6}
 #bar .wrap{display:flex;gap:12px;align-items:center;padding-block:10px 14px}#bar b{font-size:20px}
@@ -173,6 +178,16 @@ const MENU=[
 ['veg','素食（鍋邊素＋自助吧）','',160,'不點排餐的店家低消。另訂外賣請寫在備註','主辦人代填']
 ].map(([id,n,oz,p,x,t,f=''])=>({id,n,oz,p,x,t,main:1,veg:id==='veg',nobeef:f.includes('n'),done:id!=='veg'&&!f.includes('d'),sauce:id!=='veg'&&!f.includes('s'),well:f.includes('w')}));
 const ADDS=[['a1','扁鱈',80],['a2','鮭魚',90],['a3','鮮蝦',90],['a4','干貝',110],['a5','墨魚',140]].map(([id,n,p])=>({id,n,p}));
+/* 動物圖（自繪） */
+const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#3d1420"/>`,svg=x=>`<svg class="ani" viewBox="0 0 64 64" aria-hidden="true">${x}</svg>`;
+const ANI={
+cow:svg(`<path d="M14 18C6 14 6 6 9 4c1 6 6 8 12 9zM50 18c8-4 8-12 5-14-1 6-6 8-12 9z" fill="#e9c9a0"/><ellipse cx="9" cy="26" rx="8" ry="5" fill="#8a4b2d" transform="rotate(18 9 26)"/><ellipse cx="55" cy="26" rx="8" ry="5" fill="#8a4b2d" transform="rotate(-18 55 26)"/><path d="M14 22c0-9 8-13 18-13s18 4 18 13c0 13-5 30-18 30S14 35 14 22z" fill="#fff"/><path d="M14 22c0-8 6-12 14-13 2 8-1 17-9 20-4-1-5-4-5-7z" fill="#8a4b2d"/><ellipse cx="32" cy="46" rx="15" ry="11" fill="#f6b7a8"/><circle cx="26" cy="46" r="2.4" fill="#8a4b2d"/><circle cx="38" cy="46" r="2.4" fill="#8a4b2d"/>${eye(23,29)}${eye(41,29)}`),
+chick:svg(`<path d="M23 15c-3-8 4-11 6-6 1-7 9-6 8 0 5-4 9 2 4 7z" fill="#d8324a"/><circle cx="32" cy="33" r="20" fill="#fff"/><path d="M26 34l6-4 6 4-6 8z" fill="#f5a623"/><path d="M28 43c0 8 8 8 8 0z" fill="#d8324a"/>${eye(23,29)}${eye(41,29)}`),
+pig:svg(`<path d="M13 24L10 8l15 6zM51 24l3-16-15 6z" fill="#ef8fa3"/><circle cx="32" cy="34" r="22" fill="#f9b4c1"/><ellipse cx="32" cy="40" rx="10" ry="7.500" fill="#ef8fa3"/><circle cx="28" cy="40" r="2.200" fill="#8c3a4c"/><circle cx="36" cy="40" r="2.200" fill="#8c3a4c"/>${eye(22,29)}${eye(42,29)}`),
+sheep:svg(`<g fill="#fff"><circle cx="20" cy="20" r="11"/><circle cx="32" cy="15" r="11"/><circle cx="44" cy="20" r="11"/><circle cx="50" cy="33" r="11"/><circle cx="14" cy="33" r="11"/><circle cx="20" cy="46" r="11"/><circle cx="44" cy="46" r="11"/></g><ellipse cx="13" cy="32" rx="7" ry="4" fill="#6b5148"/><ellipse cx="51" cy="32" rx="7" ry="4" fill="#6b5148"/><ellipse cx="32" cy="36" rx="13" ry="17" fill="#8d7064"/><circle cx="27" cy="32" r="3.600" fill="#fff"/><circle cx="37" cy="32" r="3.600" fill="#fff"/><circle cx="27" cy="32" r="1.900" fill="#2a1a16"/><circle cx="37" cy="32" r="1.900" fill="#2a1a16"/><path d="M29 44h6l-3 3z" fill="#2a1a16"/>`),
+fish:svg(`<path d="M44 32l16-13c-3 9-3 17 0 26z" fill="#e8833a"/><path d="M4 33c8-15 32-19 44-1-12 18-36 15-44 1z" fill="#ffa95e"/><path d="M24 20c4-7 11-8 15-6l-3 9z" fill="#e8833a"/><path d="M23 23c4 6 4 13 0 19" fill="none" stroke="#e8833a" stroke-width="2.500"/><circle cx="14" cy="30" r="4" fill="#fff"/>${eye(14,30)}`),
+leaf:svg(`<path d="M10 52C6 24 24 8 56 8c0 30-16 46-40 40z" fill="#7cc06a"/><path d="M8 58C16 42 28 30 42 22" fill="none" stroke="#3b7f35" stroke-width="3" stroke-linecap="round"/>`)};
+const ANI_OF={chick:'chick',pork:'pig',cod:'fish',salmon:'fish',knuckle:'pig',lamb:'sheep',veg:'leaf'};
 /* 沒有海陸雙拼的主餐 */
 const NOCOMBO=['strip','veg','cod','salmon','knuckle','lamb'];
 const DONE=['三分熟','五分熟','七分熟','全熟','店家建議'],SAUCES=['黑胡椒醬','義大利燒烤鹽','蘑菇醬','黑+蘑綜合','不加醬'];
@@ -258,9 +273,9 @@ async function call(op,p={}){const w=op!=='state';if(w){pending++;seq++}const at
 function head(){const c=S.config;const pl=/^https:\/\//.test(c.playlist||'')?c.playlist:'';$('list').hidden=!pl;if(pl)$('list').href=pl;$('title').textContent=c.title;$('when').textContent=['史堤克先生 斗六店',fmt(c.date),c.deadline&&!closed()?'點餐到 '+fmt(c.deadline):''].filter(Boolean).join('｜');
  $('lock').hidden=!closed();$('lock').textContent='點餐已截止，要更改請找主辦人'}
 function menu(){const L=MENU.filter(m=>!S.config.off.includes(m.id)&&okPrice(cost(m))&&(!m.veg||isAdmin()||D.item==='veg')),nb=m=>m.nobeef||m.veg;
- const row=m=>`<button class="item" data-item="${m.id}" aria-pressed="${D.item===m.id}"><span><b>${m.n}</b> <span class="soft">${m.oz}</span> ${m.t?`<span class="tag">${m.t}</span>`:''}</span><span class="p">${money(cost(m))}</span><span class="soft">${m.x}</span></button>`;
- $('rule').innerHTML=(rule().limit===null?'':'<b>每份都在 '+money(rule().limit)+' 以內。</b>')+'選一道主餐，牛排和雞、豬排可以加一種海鮮變成雙拼。'+(L.some(m=>m.nobeef)?'<br><button data-jump="nobeef" class="ghost" style="margin-top:10px;font-weight:700;width:100%">不吃牛？看雞、豬、羊、魚</button>':'');
- $('menu').innerHTML='<h2>1. 選主餐：牛排</h2>'+L.filter(m=>!nb(m)).map(row).join('')+(L.some(nb)?'<h2 id="nobeef">或選：沒有牛肉的主餐</h2>'+L.filter(nb).map(row).join(''):'')}
+ const row=m=>`<button class="item ${ANI_OF[m.id]?'pic2':''}" data-item="${m.id}" aria-pressed="${D.item===m.id}">${ANI_OF[m.id]?ANI[ANI_OF[m.id]]:''}<span><b>${m.n}</b> <span class="soft">${m.oz}</span> ${m.t?`<span class="tag">${m.t}</span>`:''}</span><span class="p">${money(cost(m))}</span><span class="soft">${m.x}</span></button>`;
+ $('rule').innerHTML=(rule().limit===null?'':'<b>每份都在 '+money(rule().limit)+' 以內。</b>')+'選一道主餐，牛排和雞、豬排可以加一種海鮮變成雙拼。'+(L.some(m=>m.nobeef)?'<br><button data-jump="nobeef" class="jump">不吃牛？看雞、豬、羊、魚 <span class="zoo">'+ANI.chick+ANI.pig+ANI.sheep+ANI.fish+'</span></button>':'');
+ $('menu').innerHTML='<h2 class="band beef">'+ANI.cow+'<span>1. 選主餐：牛排<small>含牛肉</small></span></h2>'+L.filter(m=>!nb(m)).map(row).join('')+(L.some(nb)?'<h2 id="nobeef" class="band free"><span>不吃牛看這裡<small>沒有牛肉的主餐</small></span><span class="zoo">'+ANI.chick+ANI.pig+ANI.sheep+ANI.fish+'</span></h2>'+L.filter(nb).map(row).join(''):'')}
 function opts(){const m=D.item&&M(D.item);if(!m||m.veg){$('opts').innerHTML='';return}if(!seaFor(m).length&&!m.done&&!m.sauce){$('opts').innerHTML='<p class="done-mark">這道不用選熟度和醬料，直接送出就好</p>';return}
  let k=1;const F=seaFor(m),b=(k,v,t,on)=>`<button data-${k}="${v}" aria-pressed="${on}">${t}</button>`;
  $('opts').innerHTML=(F.length?`<h2>${++k}. 要加海鮮嗎？（可不加）</h2><div class="chips two">${b('sea','','不加海鮮',!sea(D))}${F.map(a=>b('sea',a.id,`${a.n} <span>${money(cost(m)+cost(a))}</span>`,!!D.adds[a.id])).join('')}</div>`:'')+(m.done?`<h2>${++k}. 選熟度</h2><div class="chips">${(m.well?['全熟']:DONE).map(d=>b('done',d,d,D.done===d)).join('')}</div>${m.well?'<p class="soft">這道是調理整型肉，依店家建議只提供全熟。</p>':''}`:'')+(!m.sauce?'':`<h2>${++k}. 選醬料</h2>${m.nobeef?'<p class="warn" style="display:block;padding:8px 12px">不吃牛請避開蘑菇醬（含牛絞肉），可選黑胡椒醬或義大利燒烤鹽</p>':''}<div class="chips">${SAUCES.map(d=>b('sauce',d,d+(BEEFY.includes(d)?' <span style="font-size:14px;font-weight:500">含牛肉</span>':''),sauce(D)===d)).join('')}</div>`)}
