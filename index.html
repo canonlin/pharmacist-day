@@ -89,8 +89,9 @@ main{display:flow-root;background:var(--bg);min-height:70vh;padding-bottom:130px
 <section id="order" hidden>
   <p id="lock" class="tag" hidden></p>
   <div id="editing" class="row" hidden style="margin-top:14px"><span class="grow">正在修改 <b id="editName"></b> 的餐點</span><button data-a="stopEdit">放棄修改</button></div>
-  <div id="nameRow"><label class="f" for="name" id="nameLab">長官或來賓姓名</label>
-  <input id="name" maxlength="20" autocomplete="off" placeholder="例如：王教授、李院長"></div>
+  <div id="nameRow"><label class="f" for="vip" id="nameLab">長官或來賓</label>
+  <select id="vip"></select><p id="vipLeft" class="soft"></p>
+  <input id="name" maxlength="20" autocomplete="off" aria-label="來賓姓名" placeholder="例如：王教授、李院長"></div>
   <div id="rule"></div>
   <div id="menu"></div>
   <div id="opts"></div>
@@ -192,7 +193,7 @@ const ask=(html,btns)=>new Promise(r=>{const d=$('dlg');d.innerHTML=html+'<div c
 const demo={config:{title:'藥師節聚餐',date:'',deadline:'',tables:['1桌','2桌','3桌','4桌'],prices:{},off:[]},hasPin:true,orders:[
 ['王小明','flat','七分熟',{s:'黑胡椒醬'},'','1桌',1],['陳美玲','scal','五分熟',{a4:1,s:'蘑菇醬'},'','1桌'],['林大偉','filet','五分熟',{s:'黑+蘑綜合'},'醬料分開','1桌'],['張雅婷','short','全熟',{a3:1,s:'黑胡椒醬'},'','2桌'],['李志豪','flat','七分熟',{a5:1,s:'蘑菇醬'},'','2桌'],['黃淑芬','scal','全熟',{a1:1,s:'不加醬'},'不吃蔥','3桌'],['吳建宏','strip','三分熟',{s:'黑胡椒醬'},'','3桌'],['周怡君','flat','七分熟',{s:'黑胡椒醬'},'',''],['許家豪','nzrib','五分熟',{a2:1,s:'義大利肉醬'},'',''],['蔡欣怡','filet','店家建議',{a3:1,s:'蘑菇醬'},'','']
 ].map(([name,item,done,adds,note,seat,s],i)=>({id:'d'+i,name,item,done,adds,note,seat,served:!!s,emp:i>7?'':'Y9000'+(i+1),by:i>7?ADMIN:'Y9000'+(i+1)}))};
-demo.members=demo.orders.filter(o=>o.emp).map(o=>({emp:o.emp,name:o.name})).concat([{emp:'Y90009',name:'郭子維'},{emp:'Y90010',name:'謝佩珊'}]);
+demo.members=demo.orders.filter(o=>o.emp).map(o=>({emp:o.emp,name:o.name})).concat([{emp:'Y90009',name:'郭子維'},{emp:'Y90010',name:'謝佩珊'},{emp:'V01',name:'陳院長'},{emp:'V02',name:'李主任'},{emp:'V03',name:'張組長（全素）'}]);
 const mock=(op,p)=>{const o=demo.orders,adm=p.emp===ADMIN,f=o.find(x=>adm?x.id===p.id:x.emp===p.emp);
  if(op==='login'&&!adm&&p.name)demo.members.push({emp:p.emp,name:p.name});
  if(op==='order'){if(f)Object.assign(f,p.order,{by:p.emp});else o.push({seat:'',served:false,...p.order,emp:adm?'':p.emp,by:p.emp})}
@@ -222,7 +223,13 @@ function opts(){const m=D.item&&M(D.item);if(!m||m.veg){$('opts').innerHTML='';r
  $('opts').innerHTML=(F.length?`<h2>${++k}. 要加海鮮嗎？（可不加）</h2><div class="chips two">${b('sea','','不加海鮮',!sea(D))}${F.map(a=>b('sea',a.id,`${a.n} <span>${money(cost(m)+cost(a))}</span>`,!!D.adds[a.id])).join('')}</div>`:'')+`<h2>${++k}. 選熟度</h2><div class="chips">${DONE.map(d=>b('done',d,d,D.done===d)).join('')}</div><h2>${++k}. 選醬料</h2><div class="chips">${SAUCES.map(d=>b('sauce',d,d,sauce(D)===d)).join('')}</div>`}
 const missing=()=>{const m=D.item&&M(D.item);return[isAdmin()&&!D.name.trim()&&'姓名',!m&&'主餐',m&&!m.veg&&!D.done&&'熟度',m&&!m.veg&&!sauce(D)&&'醬料'].filter(Boolean)};
 function bar(){$('bar').hidden=tab!=='order';$('total').textContent=money(sub0(D));$('picked').textContent=D.item?dish(D)+(sauce(D)?'・'+sauce(D):''):'請從上面選一道主餐';{const x=missing();if(D.item&&x.length)$('picked').innerHTML=esc($('picked').textContent)+`<br><b class="warn" style="font-size:15px">還差：${x.join('、')}</b>`}$('send').textContent=D.id?'儲存修改':'送出點餐';$('send').disabled=closed()&&!isAdmin();$('editing').hidden=!D.id;$('editName').textContent=D.name}
-function form(){const a=isAdmin(),mineO=own();$('nameRow').hidden=!a;if(mineO&&D.id!==mineO.id)D=copy(mineO);if(!a)D.name=S.me.name;
+/* 長官：放在試算表「名單」分頁，員編欄填 V01、V02…，不能登入，只有主辦人看得到 */
+const isVip=m=>/^V\d{1,3}$/.test(m.emp),vips=()=>(S.members||[]).filter(isVip),guestOf=n=>S.orders.find(o=>!o.emp&&o.name===n);let vipOther=false;
+function vipBox(){const L=vips(),show=isAdmin()&&L.length>0&&!D.id,hit=L.some(m=>m.name===D.name),v=hit?D.name:D.name||vipOther?'*':'';
+ $('vip').hidden=$('vipLeft').hidden=!show;$('nameLab').htmlFor=show?'vip':'name';$('name').hidden=show&&v!=='*';if(!show)return;
+ const left=L.filter(m=>!guestOf(m.name));$('vip').innerHTML='<option value="">請選長官</option>'+L.map(m=>`<option value="${esc(m.name)}">${esc(m.name)}${guestOf(m.name)?'　✓ 已點':''}</option>`).join('')+'<option value="*">其他，自己輸入</option>';$('vip').value=v;
+ $('vipLeft').textContent=left.length?`長官還有 ${left.length} 位沒點`:'✓ 長官都點好了'}
+function form(){const a=isAdmin(),mineO=own();$('nameRow').hidden=!a;if(mineO&&D.id!==mineO.id)D=copy(mineO);if(!a)D.name=S.me.name;vipBox();
  $('name').value=D.name;$('note').value=D.note;menu();opts();bar()}
 function mine(){const a=isAdmin(),k=find.trim();$('q').hidden=!a;$('mineT').textContent=a?'所有人的餐點':'我的餐點';const L=S.orders.filter(o=>!a||o.name.includes(k)||(o.emp||'').includes(k.toUpperCase()));if(!a&&L[0])open=L[0].id;
  $('mineList').innerHTML=(!a&&L.length?'<p class="done-mark">✓ 點餐完成'+(closed()?'':'，截止前都可以修改')+'</p>':'')+(!loaded?'<p>讀取中…</p>':L.length?L.map(o=>`<div class="person"><button data-open="${esc(o.id)}" aria-expanded="${open===o.id}"><span><b>${esc(o.name)}</b> ${a?(o.emp?`<span class="soft">${esc(o.emp)}</span>`:'<span class="tag">來賓</span>'):''}</span><span class="tag" ${o.seat?'':'hidden'}>${esc(o.seat)}</span><span class="soft">${esc(dish(o))}</span></button>`+(open===o.id?`<div class="more">${sauce(o)?`<p>醬料：${esc(sauce(o))}</p>`:''}${o.note?`<p>備註：${esc(o.note)}</p>`:''}${a?`<p class="soft">最後由 ${o.by===ADMIN?'主辦人':esc(o.by)} 填寫</p>`:''}<p>菜單價 <b>${money(sub0(o))}</b></p><p class="f" style="font-weight:700;margin:16px 0 6px">${o.seat?'你的座位（換位子再按一次新的）':'到場坐下後，按你的桌號'}</p><div class="chips" id="seatBtns">${[...new Set([...S.config.tables,...(o.seat?[o.seat]:[])])].map(t=>`<button data-to="${esc(t)}" data-sid="${esc(o.id)}" aria-pressed="${t===o.seat}">${esc(t)}</button>`).join('')}<button data-other="1">其他位置，自己寫</button></div><div id="ownSeat" class="row" hidden style="margin-top:8px"><input id="seatText" class="grow" maxlength="20" aria-label="自己寫位置" placeholder="例如：靠窗第二桌"><button class="go" data-write="${esc(o.id)}">儲存位置</button></div><div class="row" style="margin-top:12px"><button data-edit="${esc(o.id)}">修改餐點</button><button data-del="${esc(o.id)}">取消餐點</button></div></div>`:'')+'</div>').join(''):`<p>${a?(k?'找不到這個人。':'還沒有人點餐。'):'你還沒點餐。'}</p>${a?'':'<button class="go" data-tab="order">去點餐</button>'}`)}
@@ -241,9 +248,12 @@ function tally(){const c=new Map,a={};let s=0,due=0;for(const o of S.orders){c.s
 const feeText=()=>[rule().disc<10?foldText():'',rule().fee?`含服務費 ${rule().fee}%`:''].filter(Boolean).join('、');
 function text(){const t=tally();return['【'+S.config.title+'點餐統計】'+(S.config.date?' '+fmt(S.config.date):''),`共 ${t.n} 份（單點 ${t.n-t.combo}、海陸雙拼 ${t.combo}）`,'','■ 餐點',...t.d.map(([k,n])=>`${k} × ${n}`),'','■ 醬料',...t.a.map(([k,n])=>`${k} × ${n}`),'','■ 明細',...[...S.orders].sort((a,b)=>order(a.seat)-order(b.seat)).map((o,i)=>`${i+1}. ${o.name}${o.seat?'（'+o.seat+'）':''}｜${dish(o)}｜${sauce(o)||'—'}${o.note?'｜備註：'+o.note:''}`),'',`菜單價合計 ${money(t.s)}`,`預估結帳 ${money(t.due)}（${feeText()}）`].join('\n')}
 function stat(){const t=tally(),r=([k,n])=>`<div class="sum"><span>${esc(k)}</span><b>${n}</b></div>`;return `<h2>餐點統計</h2><p><span class="big">${t.n}</span> 份，單點 ${t.n-t.combo}、海陸雙拼 ${t.combo}</p>${r(['菜單價合計',money(t.s)])}${r([`預估結帳（${feeText()}）`,money(t.due)])}<h2>餐點份數</h2>${t.d.map(r).join('')}<h2>醬料份數</h2>${t.a.map(r).join('')}${who()}<h2>給店家的文字</h2><textarea id="out" rows="10" readonly aria-label="給店家的文字">${esc(text())}</textarea><button class="go" data-a="copy" style="margin-top:8px">複製</button>`}
-function who(){const got=new Set(S.orders.map(o=>o.emp).filter(Boolean)),no=(S.members||[]).filter(m=>!got.has(m.emp));return `<h2>誰還沒點</h2><p>同事已點 <b>${got.size}</b> 人，來賓 <b>${S.orders.filter(o=>!o.emp).length}</b> 份，名單上還有 <b>${no.length}</b> 人沒點。</p>${no.length?`<p>${no.map(m=>esc(m.name)).join('、')}</p>`:''}<p class="soft">把全部同事的員編、姓名先貼進試算表的「名單」分頁，這裡就會列出所有沒點的人。</p>`}
+function who(){const got=new Set(S.orders.map(o=>o.emp).filter(Boolean)),no=(S.members||[]).filter(m=>!isVip(m)&&!got.has(m.emp)),nv=vips().filter(m=>!guestOf(m.name));return `<h2>誰還沒點</h2><p>同事已點 <b>${got.size}</b> 人，長官和來賓 <b>${S.orders.filter(o=>!o.emp).length}</b> 份，同事名單上還有 <b>${no.length}</b> 人沒點。</p>${no.length?`<p>${no.map(m=>esc(m.name)).join('、')}</p>`:''}${vips().length?`<p>${nv.length?`長官還有 <b>${nv.length}</b> 位沒點：${nv.map(m=>esc(m.name)).join('、')}`:'✓ 長官都點好了'}</p>`:''}`}
 function setup(){const c=S.config,q=rule();return `<h2>背景</h2><div class="chips" id="cLook">${lookBtns()}</div><label class="f" for="cT">活動名稱</label><input id="cT" maxlength="30" value="${esc(c.title)}"><label class="f" for="cD">用餐時間</label><input id="cD" type="datetime-local" value="${esc(c.date)}"><label class="f" for="cL">點餐截止時間</label><input id="cL" type="datetime-local" value="${esc(c.deadline)}"><p class="soft">截止後同事不能再改餐點，但還是可以填座位。</p><h2>價格與結帳</h2><label class="f" for="rL">每份菜單價上限（元）</label><input id="rL" inputmode="numeric" value="${q.limit??''}" placeholder="留空代表不限金額"><p class="soft">超過上限的主餐和雙拼會自動隱藏。</p><label class="f" for="rD">特約折數</label><input id="rD" inputmode="decimal" value="${q.disc}"><p class="soft">9 折填 9，95 折填 9.5，沒有折扣填 10。</p><label class="f" for="rF">服務費（%）</label><input id="rF" inputmode="decimal" value="${q.fee}"><label class="f" for="rB">服務費怎麼算</label><select id="rB"><option value="after">用打折後的金額算</option><option value="full" ${q.base==='full'?'selected':''}>用原價算</option></select><label class="f" for="cS">桌次或地點，一行一個</label><textarea id="cS" rows="6" placeholder="1桌&#10;2桌&#10;靠窗長桌">${esc(c.tables.join('\n'))}</textarea><label class="f" for="cP">流行歌單連結（可不填）</label><input id="cP" type="url" maxlength="500" value="${esc(c.playlist||'')}" placeholder="貼上 YouTube、Spotify 或 KKBOX 的分享連結"><p class="soft">填了之後，最上方會出現「開啟流行歌單」，按了會另開該平台播放。</p><h2>菜單與價格</h2>${[...MENU,...ADDS].map(m=>`<div class="price"><span>${m.main?m.n+' '+m.oz:'雙拼加 '+m.n}</span><input id="p_${m.id}" inputmode="numeric" value="${cost(m)}" aria-label="${m.n}價格">${m.main?`<button data-off="${m.id}" aria-pressed="${c.off.includes(m.id)}">${c.off.includes(m.id)?'停售':'供應'}</button>`:'<span></span>'}</div>`).join('')}<button class="go" data-a="saveCfg" style="margin:16px 0">儲存設定</button>`}
 const sfilter=()=>{for(const b of document.querySelectorAll('[data-sit]'))b.hidden=!b.querySelector('b').textContent.includes(sfind.trim())};
+document.addEventListener('change',e=>{if(e.target.id!=='vip')return;const v=e.target.value,o=v&&v!=='*'&&guestOf(v);vipOther=v==='*';
+ if(o){D=copy(o);keep();form();toast(o.name+' 已經點過，現在是修改');return}
+ D.name=v==='*'?'':v;if(/素/.test(D.name)&&!D.item)D.item='veg';keep();form();if(vipOther)$('name').focus()});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){sfind=e.target.value;sfilter()}});document.addEventListener('toggle',e=>{if(e.target.id==='fin')finOpen=e.target.open},true);
 const sync=()=>{const e=$('sync');e.className=offline?'bad':'soft';e.textContent=offline?'連線中斷，畫面可能不是最新的。請檢查網路。':lastOk?'資料更新於 '+lastOk.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):''};
 function host(){sync();
@@ -284,7 +294,7 @@ document.addEventListener('visibilitychange',()=>{if(musicOn)document.hidden?hus
 /* ===== 操作 ===== */
 const keep=()=>{try{localStorage.setItem('steakDraft',JSON.stringify(D))}catch(e){}};
 async function send(){D.name=D.name.trim();const m=D.item&&M(D.item);
- if(!D.name){toast('請先填長官或來賓的姓名');$('name').focus();return}
+ if(!D.name){toast('請先選長官，或輸入來賓姓名');($('vip').hidden||vipOther?$('name'):$('vip')).focus();return}
  if(!m){toast('請選一份主餐');return}
  if(!m.veg&&!D.done){toast('請選熟度');$('opts').scrollIntoView({block:'center'});return}
  const same=isAdmin()&&!D.id&&S.orders.find(o=>o.name===D.name);let id=D.id;
@@ -292,7 +302,7 @@ async function send(){D.name=D.name.trim();const m=D.item&&M(D.item);
  if(!m.veg&&!sauce(D)){toast('請選醬料');$('opts').scrollIntoView({block:'end'});return}
  const o={...D,id:id||newId()};$('send').disabled=true;$('send').textContent='送出中…';
  const ok=await call('order',{id:o.id,order:o,text:{dish:label(o),adds:sauce(o),sub:sub0(o),total:withFee(sub0(o))}});
- if(ok){D=blank();keep();open=o.id;find='';$('q').value='';toast('已收到 '+o.name+' 的餐點');go('mine')}else bar()}
+ if(ok){D=blank();keep();open=o.id;find='';$('q').value='';toast('已收到 '+o.name+' 的餐點');vipOther=false;go(isAdmin()?'order':'mine')}else bar()}
 async function saveCfg(){const lim=$('rL').value.trim(),q={limit:lim===''?null:Number(lim),disc:Number($('rD').value),fee:Number($('rF').value||0),base:$('rB').value,v:3};
  for(const[i,ok,t]of[['rL',q.limit===null||(Number.isInteger(q.limit)&&q.limit>=0),'上限要填整數'],['rD',q.disc>0&&q.disc<=10,'折數要在 0 到 10 之間，95 折填 9.5'],['rF',q.fee>=0&&q.fee<=100,'服務費要填 0 到 100']])if(!ok){toast(t);$(i).focus();return}
  const playlist=$('cP').value.trim();if(playlist&&!/^https:\/\/\S+$/.test(playlist)){toast('歌單連結要以 https:// 開頭');$('cP').focus();return}
