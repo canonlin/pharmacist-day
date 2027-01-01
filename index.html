@@ -157,7 +157,7 @@ dialog{border:0;border-radius:16px;padding:20px;max-width:min(420px,92vw);backgr
   </div>
 </section>
 </main>
-<div id="bar" hidden><div class="wrap"><div class="grow"><b id="total"></b><div class="soft" id="picked"></div></div><button class="go" id="send" data-a="send">送出點餐</button></div></div>
+<div id="bar" hidden><div class="wrap"><div class="grow"><span class="soft">總價</span> <b id="total"></b><div class="soft" id="picked"></div></div><button class="go" id="send" data-a="send">送出點餐</button></div></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
 
@@ -283,7 +283,7 @@ function menu(){const L=MENU.filter(m=>!S.config.off.includes(m.id)&&okPrice(cos
  $('menu').innerHTML='<h2 class="band beef">'+ANI.cow+'<span>1. 選主餐：牛排<small>含牛肉</small></span></h2>'+L.filter(m=>!nb(m)).map(row).join('')+(L.some(nb)?'<h2 id="nobeef" class="band free"><span>不吃牛看這裡<small>沒有牛肉的主餐</small></span><span class="zoo">'+ANI.chick+ANI.pig+ANI.sheep+ANI.fish+'</span></h2>'+L.filter(nb).map(row).join(''):'')}
 function opts(){const m=D.item&&M(D.item);if(!m||m.veg){$('opts').innerHTML='';return}if(!seaFor(m).length&&!m.done&&!m.sauce){$('opts').innerHTML='<p class="done-mark">這道不用選熟度和醬料，直接送出就好</p>';return}
  let k=1;const F=seaFor(m),b=(k,v,t,on)=>`<button data-${k}="${v}" aria-pressed="${on}">${t}</button>`;
- $('opts').innerHTML=(F.length?`<h2>${++k}. 要加海鮮嗎？（可不加）</h2><div class="chips two">${b('sea','','不加海鮮',!sea(D))}${F.map(a=>b('sea',a.id,`${a.n} <span>${money(cost(m)+cost(a))}</span>`,!!D.adds[a.id])).join('')}</div>`:'')+(m.done?`<h2>${++k}. 選熟度</h2><div class="chips">${(m.well?['全熟']:DONE).map(d=>b('done',d,d,D.done===d)).join('')}</div>${m.well?'<p class="soft">這道是調理整型肉，依店家建議只提供全熟。</p>':''}`:'')+(!m.sauce?'':`<h2>${++k}. 選醬料</h2>${m.nobeef?'<p class="warn" style="display:block;padding:8px 12px">不吃牛請避開蘑菇醬（含牛絞肉），可選黑胡椒醬或義大利燒烤鹽</p>':''}<div class="chips">${SAUCES.map(d=>b('sauce',d,d+(BEEFY.includes(d)?' <span style="font-size:14px;font-weight:500">含牛肉</span>':''),sauce(D)===d)).join('')}</div>`)}
+ $('opts').innerHTML=(F.length?`<h2>${++k}. 要加海鮮嗎？（可不加）</h2><div class="chips two">${b('sea','','不加海鮮',!sea(D))}${F.map(a=>b('sea',a.id,`${a.n} <span>+$${cost(a)}</span>${a.id==='a4'?'<small style="display:block;font-size:14px;font-weight:500">組合貝</small>':''}`,!!D.adds[a.id])).join('')}</div>`:'')+(m.done?`<h2>${++k}. 選熟度</h2><div class="chips">${(m.well?['全熟']:DONE).map(d=>b('done',d,d,D.done===d)).join('')}</div>${m.well?'<p class="soft">這道是調理整型肉，依店家建議只提供全熟。</p>':''}`:'')+(!m.sauce?'':`<h2>${++k}. 選醬料</h2>${m.nobeef?'<p class="warn" style="display:block;padding:8px 12px">不吃牛請避開蘑菇醬（含牛絞肉），可選黑胡椒醬或義大利燒烤鹽</p>':''}<div class="chips">${SAUCES.map(d=>b('sauce',d,d+(BEEFY.includes(d)?' <span style="font-size:14px;font-weight:500">含牛肉</span>':''),sauce(D)===d)).join('')}</div>`)}
 const missing=()=>{const m=D.item&&M(D.item);return[isAdmin()&&!D.name.trim()&&'姓名',!m&&'主餐',m&&m.done&&!D.done&&'熟度',m&&m.sauce&&!sauce(D)&&'醬料'].filter(Boolean)};
 function bar(){$('bar').hidden=tab!=='order';$('total').textContent=money(sub0(D));$('picked').textContent=D.item?dish(D)+(sauce(D)?'・'+sauce(D):''):'請從上面選一道主餐';{const x=missing();if(D.item&&x.length)$('picked').innerHTML=esc($('picked').textContent)+`<br><b class="warn" style="font-size:15px">還差：${x.join('、')}</b>`}$('send').textContent=D.id?'儲存修改':'送出點餐';$('send').disabled=closed()&&!isAdmin();$('editing').hidden=!D.id;$('editName').textContent=D.name}
 /* 長官：放在試算表「名單」分頁，員編欄填 V01、V02…，不能登入，只有主辦人看得到 */
