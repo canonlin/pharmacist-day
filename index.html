@@ -159,6 +159,11 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 .sheetA4 .pp{padding:.15mm 1.6mm;border-top:.2mm solid #ddd}.sheetA4 .pp:first-of-type{border-top:0}.sheetA4 .pp b{font-size:1.06em}.sheetA4 .pp span{font-size:.92em;font-weight:600}.sheetA4 .pp div{font-size:.9em;color:#222}.sheetA4 .pp i{font-style:normal;font-weight:700;color:#a01830}
 .sheetA4 .mk{display:flex;align-items:center;justify-content:center;background:#eee;border-radius:2mm;color:#555;font-weight:700}
 .sheetA4 .un{border:.5mm dashed #a01830;border-radius:2mm;padding:1mm 2mm;overflow:hidden}
+/* 座位名牌：A4 橫式一頁 9 張，對折立起來兩面都看得到 */
+.cardsA4{width:283mm;height:195mm;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,65mm);break-after:page;page-break-after:always;color:#111}.cardsA4:last-child{break-after:auto;page-break-after:auto}
+.cardsA4 .cd{border:.2mm dashed #999;display:grid;grid-template-rows:1fr 1fr;overflow:hidden}.cardsA4 .hf{padding:2mm 4mm;min-height:0;min-width:0;overflow:hidden;line-height:1.2;display:flex;flex-direction:column;justify-content:center;font-size:12.5pt}.cardsA4 .hf:first-child{transform:rotate(180deg);border-top:.2mm dotted #bbb}
+.cardsA4 .nm{display:flex;justify-content:space-between;align-items:center;gap:3mm;font-size:2em;font-weight:800;line-height:1.15}.cardsA4 .nm span{white-space:nowrap;font-size:.8em;background:#b23c50;color:#fff;border-radius:1.5mm;padding:.3mm 2.5mm}.cardsA4 .nm span.no{background:#fff;color:#111;border:.3mm solid #111}
+.cardsA4 .ds{font-size:1.45em;font-weight:700}.cardsA4 .dt{font-size:1.15em}.cardsA4 .nt4{font-size:1.1em;font-weight:700;color:#a01830}
 @page{size:A4 landscape;margin:7mm}
 @media print{body.charting{background:#fff!important;padding:0!important;margin:0!important}body.charting>*:not(#chart){display:none!important}body.charting #chart{position:static;padding:0;overflow:visible}#chart .tools{display:none}}
 .mates{display:flex;flex-wrap:wrap;gap:8px}.mates b{font-size:18px;padding:8px 14px;border-radius:10px;background:#fdeef1;color:#3d1420}
@@ -343,8 +348,16 @@ function chart(){const L=S.orders,un=L.filter(o=>!o.seat),seated=L.length-un.len
  $('chart').hidden=false;document.body.classList.add('charting');
  for(const e of document.querySelectorAll('#chart .tb4,#chart .un')){let f=1;while(e.scrollHeight>e.clientHeight+1&&f>.6){f-=.02;e.style.fontSize=f+'em'}}
  $('chart').scrollTo(0,0)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;if(b.dataset.ch==='open')chart();else if(b.dataset.ch==='print')window.print();else{$('chart').hidden=true;document.body.classList.remove('charting')}});
-const chartBtn='<button data-ch="open" style="width:100%;min-height:52px;font-weight:700;margin:10px 0">全場座位圖（誰坐哪桌、吃什麼）</button>';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;if(b.dataset.ch==='open')chart();else if(b.dataset.ch==='cards')cards();else if(b.dataset.ch==='print')window.print();else{$('chart').hidden=true;document.body.classList.remove('charting')}});
+/* 座位名牌：依桌號排序，同桌的排在一起 */
+function cards(){const L=[...S.orders].sort((a,b)=>order(a.seat)-order(b.seat)),un=L.filter(o=>!o.seat).length;
+ const half=o=>`<div class="hf"><div class="nm"><b>${esc(o.name)}</b><span class="${o.seat?'':'no'}">${o.seat?esc(o.seat):'＿＿桌'}</span></div><div class="ds">${esc(SHORT[o.item]||M(o.item).n)}${sea(o)?'＋'+sea(o).n:''}</div><div class="dt">${[o.done?(DONE_S[o.done]||o.done):'',sauce(o)?(SAUCE_S[sauce(o)]||sauce(o)):''].filter(Boolean).map(esc).join('／')}</div>${o.note?`<div class="nt4">★${esc(o.note)}</div>`:''}</div>`;
+ const P=[];for(let i=0;i<L.length;i+=9)P.push(L.slice(i,i+9));
+ $('chart').innerHTML=`<div class="tools"><button class="go" data-ch="print" ${L.length?'':'disabled'}>列印／存成 PDF</button><button data-ch="close">關閉</button><p style="flex-basis:100%;margin:0">${L.length?`共 ${L.length} 張、${P.length} 頁。沿虛線剪開，對折立在座位上。`:'還沒有人點餐。'}${un?`<br><b>有 ${un} 人還沒選桌</b>，桌號會留空白。`:''}</p></div>`+P.map(p=>`<div class="cardsA4">${p.map(o=>`<div class="cd">${half(o)}${half(o)}</div>`).join('')}</div>`).join('');
+ $('chart').hidden=false;document.body.classList.add('charting');
+ for(const e of document.querySelectorAll('#chart .hf')){let f=12.5;while((e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1)&&f>6){f-=.25;e.style.fontSize=f+'pt'}}
+ $('chart').scrollTo(0,0)}
+const chartBtn='<button data-ch="open" style="width:100%;min-height:52px;font-weight:700;margin:10px 0">全場座位圖（誰坐哪桌、吃什麼）</button><button data-ch="cards" style="width:100%;min-height:52px;font-weight:700;margin:0 0 10px">座位名牌（印出來放每個座位）</button>';
 function shop(){const none=S.orders.filter(o=>!o.seat).length,t=text();return `${chartBtn}<h2>給店家的點餐單</h2>${none?`<p><button data-sub="seats" class="warn" style="font-size:16px;padding:8px 14px">有 ${none} 人還沒選桌，先去排座位</button></p>`:S.orders.length?'<p class="done-mark">✓ 每個人都有桌號，可以傳給店家</p>':''}<textarea id="out" rows="${Math.min(28,t.split('\n').length+1)}" readonly aria-label="給店家的點餐單" style="font-size:17px;line-height:1.6;margin-top:10px">${esc(t)}</textarea><button class="go" data-a="copy" style="margin-top:8px;width:100%;min-height:52px">複製，貼給店家</button><p class="soft">以桌為單位，一行一份，不含姓名。會自動更新，傳出前請確認點餐已截止。</p>`}
 function stat(){const t=tally(),r=([k,n])=>`<div class="sum"><span>${esc(k)}</span><b>${n}</b></div>`;return `<h2>餐點統計</h2><p><span class="big">${t.n}</span> 份，單點 ${t.n-t.combo}、海陸雙拼 ${t.combo}</p>${r(['菜單價合計',money(t.s)])}${r([`預估結帳（${feeText()}）`,money(t.due)])}<h2>餐點份數</h2>${t.d.map(r).join('')}<h2>醬料份數</h2>${t.a.map(r).join('')}${who()}`}
 function who(){const got=new Set(S.orders.map(o=>o.emp).filter(Boolean)),no=(S.members||[]).filter(m=>!isVip(m)&&!got.has(m.emp)),nv=vips().filter(m=>!guestOf(m.name));return `<h2>誰還沒點</h2><p>同事已點 <b>${got.size}</b> 人，長官和來賓 <b>${S.orders.filter(o=>!o.emp).length}</b> 份，同事名單上還有 <b>${no.length}</b> 人沒點。</p>${no.length?`<p>${no.map(m=>esc(m.name)).join('、')}</p>`:''}${vips().length?`<p>${nv.length?`長官還有 <b>${nv.length}</b> 位沒點：${nv.map(m=>esc(m.name)).join('、')}`:'✓ 長官都點好了'}</p>`:''}`}
